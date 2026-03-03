@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RSA Кибер-квест</title>
+  <style>
+    :root{
+      --bg0:#070a10;
+      --bg1:#0b1220;
+      --glass: rgba(255,255,255,.06);
+      --line: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --good:#22c55e;
+      --bad:#ef4444;
+      --accent:#60a5fa;
+      --accent2:#a78bfa;
+      --accent3:#22d3ee;
+      --shadow: 0 24px 70px rgba(0,0,0,.55);
+      --radius: 22px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans";
+      color:var(--text);
+      background:
+        radial-gradient(1000px 700px at 20% 10%, rgba(96,165,250,.22), transparent 55%),
+        radial-gradient(900px 700px at 80% 0%, rgba(167,139,250,.18), transparent 55%),
+        radial-gradient(900px 700px at 70% 90%, rgba(34,211,238,.12), transparent 50%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+    body::before{
+      content:"";
+      position:fixed; inset:0;
+      background:
+        linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size: 44px 44px;
+      opacity:.08;
+      pointer-events:none;
+      mask-image: radial-gradient(600px 600px at 50% 20%, black 25%, transparent 70%);
+    }
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px 18px}
+    .card{
+      width:min(980px, 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(700px 350px at 20% 0%, rgba(96,165,250,.24), transparent 60%),
+                  radial-gradient(650px 350px at 80% 0%, rgba(167,139,250,.20), transparent 60%);
+      pointer-events:none;
+    }
+    header{
+      position:relative;
+      padding: 26px 26px 14px;
+      display:flex;
+      gap:18px;
+      align-items:flex-start;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,.10);
+    }
+    .brand{display:flex;flex-direction:column;gap:6px;min-width: 260px;}
+    .badge{
+      display:inline-flex;align-items:center;gap:10px;width:max-content;
+      padding:8px 12px;border-radius:999px;
+      background: rgba(34,211,238,.10);
+      border: 1px solid rgba(34,211,238,.25);
+      color: rgba(255,255,255,.90);
+      letter-spacing:.2px;font-size:13px;
+    }
+    .dot{width:9px;height:9px;border-radius:50%;background: var(--accent3);
+      box-shadow: 0 0 18px rgba(34,211,238,.8);
+      animation: pulse 1.6s ease-in-out infinite;}
+    @keyframes pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.6}}
+
+    h1{margin:0;font-size: clamp(20px, 2.3vw, 30px);letter-spacing:.2px;line-height:1.15;}
+    .subtitle{margin:0;color:var(--muted);font-size:14px;line-height:1.4;max-width: 56ch;}
+
+    .hud{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;margin-top:4px}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:9px 12px;border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.86);
+      font-size:13px;backdrop-filter: blur(8px);
+    }
+    .pill b{font-weight:650}
+    .pill .k{color: rgba(255,255,255,.70)}
+    .pill.good{border-color: rgba(34,197,94,.30); background: rgba(34,197,94,.10)}
+    .pill.bad{border-color: rgba(239,68,68,.30); background: rgba(239,68,68,.10)}
+
+    main{position:relative;padding: 22px 26px 26px;display:grid;grid-template-columns: 1.1fr .9fr;gap:18px}
+    @media (max-width: 860px){main{grid-template-columns:1fr}.brand{min-width:unset}.hud{justify-content:flex-start}}
+
+    .panel{border:1px solid rgba(255,255,255,.10);background: rgba(255,255,255,.05);border-radius:18px;padding:16px;backdrop-filter: blur(10px)}
+
+    .terminal{position:relative;overflow:hidden}
+    .termTop{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding: 10px 12px;border-bottom:1px solid rgba(255,255,255,.10);
+      margin:-16px -16px 12px;background: rgba(0,0,0,.20);
+    }
+    .lights{display:flex;gap:7px}
+    .light{width:10px;height:10px;border-radius:50%;background: rgba(255,255,255,.20)}
+    .light.r{background: rgba(239,68,68,.55)}
+    .light.y{background: rgba(234,179,8,.55)}
+    .light.g{background: rgba(34,197,94,.55)}
+
+    .type{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      font-size: 13.5px;color: rgba(255,255,255,.86);line-height: 1.55;white-space:pre-wrap;min-height: 154px;
+    }
+    .type .muted{color: rgba(255,255,255,.58)}
+
+    .qa{display:flex;flex-direction:column;gap:12px}
+
+    .kv{display:grid;grid-template-columns: 1fr 1fr;gap:10px}
+    .kv .box{padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.10);background: rgba(0,0,0,.18)}
+    .kv .label{color: rgba(255,255,255,.62);font-size:12px;margin-bottom:6px}
+    .kv .value{font-size: 18px;font-weight: 750;letter-spacing:.2px}
+
+    .inputRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    input{
+      flex:1;min-width: 180px;padding: 13px 14px;border-radius: 14px;
+      border:1px solid rgba(255,255,255,.14);background: rgba(0,0,0,.25);
+      color: rgba(255,255,255,.92);outline:none;font-size:14px;transition:.18s ease;
+    }
+    input:focus{border-color: rgba(96,165,250,.55);box-shadow: 0 0 0 4px rgba(96,165,250,.18)}
+
+    .btn{
+      padding: 12px 14px;border-radius: 14px;border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(96,165,250,.24), rgba(167,139,250,.16));
+      color: rgba(255,255,255,.92);font-weight: 720;letter-spacing:.2px;
+      cursor:pointer;transition: transform .12s ease, filter .12s ease;user-select:none;
+    }
+    .btn:hover{filter: brightness(1.08)}
+    .btn:active{transform: translateY(1px) scale(.99)}
+    .btn.secondary{background: rgba(255,255,255,.06)}
+    .btn.danger{background: rgba(239,68,68,.12);border-color: rgba(239,68,68,.30)}
+
+    .hint{font-size: 13px;color: rgba(255,255,255,.70);line-height:1.5}
+    .hint code{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      background: rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.10);
+      padding:2px 7px;border-radius:999px;color: rgba(255,255,255,.85);margin: 0 3px;
+    }
+
+    .toast{
+      margin-top: 10px;padding: 12px 12px;border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);background: rgba(0,0,0,.18);
+      font-size: 13px;line-height: 1.45;
+    }
+    .toast.good{border-color: rgba(34,197,94,.30);background: rgba(34,197,94,.10)}
+    .toast.bad{border-color: rgba(239,68,68,.30);background: rgba(239,68,68,.10)}
+
+    footer{
+      padding: 14px 26px 20px;border-top:1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.55);font-size: 12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap
+    }
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      padding: 2px 6px;border-radius: 8px;border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);color: rgba(255,255,255,.76)}
+
+    .shake{animation: shake .22s linear 1}
+    @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+
+    /* Small language toggle */
+    .langRow{display:flex;gap:8px;align-items:center}
+    .toggle{
+      padding:8px 10px;border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.85);
+      cursor:pointer;
+      font-size:12px;
+    }
+    .toggle.active{border-color: rgba(34,211,238,.35); background: rgba(34,211,238,.12)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="brand">
+          <div class="badge"><span class="dot"></span> КИБЕР-ТРЕНИНГ • RSA MINI ОЙЫН</div>
+          <h1 id="title">RSA Кибер-квест: “Серверге кіру”</h1>
+          <p class="subtitle" id="subtitle">QR арқылы кірдің. Бұл жерде ұзақ формула жоқ — кішкентай RSA, жылдам brute-force. Дұрыс жауап берсең, келесі деңгей ашылады.</p>
+        </div>
+        <div class="hud">
+          <div class="pill"><span class="k" id="lblLevel">Деңгей</span> <b id="hudLevel">1</b></div>
+          <div class="pill"><span class="k" id="lblTry">Әрекет</span> <b id="hudTry">0</b></div>
+          <div class="pill" id="hudTimerPill"><span class="k" id="lblTimer">Уақыт</span> <b id="hudTimer">60</b>s</div>
+          <div class="langRow">
+            <button class="toggle active" id="btnKk">Қазақша</button>
+            <button class="toggle" id="btnRu">Русский</button>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="panel terminal">
+          <div class="termTop">
+            <div class="lights">
+              <span class="light r"></span>
+              <span class="light y"></span>
+              <span class="light g"></span>
+            </div>
+            <div class="pill" style="padding:7px 10px;font-size:12px;">
+              <span class="k" id="lblStatus">Күйі</span> <b id="hudStatus">ҚҰЛЫПТАУЛЫ</b>
+            </div>
+          </div>
+          <div class="type" id="terminal"></div>
+        </section>
+
+        <section class="panel qa">
+          <div class="kv">
+            <div class="box">
+              <div class="label" id="lblPub">Ашық кілт</div>
+              <div class="value"><span id="pubE">e=</span> • <span id="pubN">n=</span></div>
+            </div>
+            <div class="box">
+              <div class="label" id="lblCipher">Шифрмәтін</div>
+              <div class="value">C = <span id="cipherC"></span></div>
+            </div>
+          </div>
+
+          <div class="inputRow">
+            <input id="answer" inputmode="numeric" placeholder="M енгіз (мысалы: 2)" autocomplete="off" />
+            <button class="btn" id="btnCheck">Тексеру</button>
+            <button class="btn secondary" id="btnHint">Кеңес</button>
+            <button class="btn danger" id="btnReset">Қайта бастау</button>
+          </div>
+
+          <div class="hint" id="hintArea">
+            Кеңес: <code>M^e mod n</code> мәні <code>C</code>-ға тең болатын <code>M</code>-ді 1..20 аралығында байқап көр.
+          </div>
+
+          <div class="toast" id="toast">Ойын басталды. Уақыт кетіп жатыр 😈</div>
+        </section>
+      </main>
+
+      <footer>
+        <div id="footerTip">Tip: Жауапты енгізіп <span class="kbd">Enter</span> бассаң да болады.</div>
+        <div id="footerCfg">Сен баптайсың: кілттер/жауап/финал код — скрипттің үстінде.</div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // =============================
+    // ✅ ОСЫ ЖЕРДІ ӨЗІҢ ҚАЛАҒАНША БАПТА
+    // =============================
+    // =============================
+    // ✅ 5 ДЕҢГЕЙ + ӘР ЖОЛЫ ӘРТҮРЛІ ТАПСЫРМА
+    // Төменде әр деңгейге арналған «пул» бар. Әр ойын бастағанда
+    // әр деңгейден кездейсоқ 1 тапсырма таңдалады.
+    // =============================
+
+    const TASK_POOLS = [
+      // ===== Level 1 (өте жеңіл) =====
+      [
+        { e:3, n:33, C:1, answerM:"1" },
+        { e:3, n:33, C:8, answerM:"2" },
+        { e:3, n:33, C:27, answerM:"3" },
+        { e:3, n:33, C:31, answerM:"4" },
+        { e:3, n:33, C:26, answerM:"5" },
+        { e:3, n:33, C:18, answerM:"6" },
+        { e:3, n:33, C:13, answerM:"7" },
+        { e:3, n:33, C:17, answerM:"8" },
+        { e:3, n:33, C:3, answerM:"9" },
+        { e:3, n:33, C:10, answerM:"10" },
+        { e:3, n:33, C:11, answerM:"11" },
+        { e:3, n:33, C:12, answerM:"12" },
+        { e:3, n:33, C:19, answerM:"13" },
+        { e:3, n:33, C:5, answerM:"14" },
+        { e:3, n:33, C:9, answerM:"15" },
+        { e:3, n:33, C:4, answerM:"16" },
+        { e:3, n:33, C:29, answerM:"17" },
+        { e:3, n:33, C:24, answerM:"18" },
+        { e:3, n:33, C:28, answerM:"19" },
+        { e:3, n:33, C:14, answerM:"20" },
+      ],
+      // ===== Level 2 =====
+      [
+        { e:3, n:55, C:1, answerM:"1" },
+        { e:3, n:55, C:8, answerM:"2" },
+        { e:3, n:55, C:27, answerM:"3" },
+        { e:3, n:55, C:9, answerM:"4" },
+        { e:3, n:55, C:15, answerM:"5" },
+        { e:3, n:55, C:51, answerM:"6" },
+        { e:3, n:55, C:13, answerM:"7" },
+        { e:3, n:55, C:17, answerM:"8" },
+        { e:3, n:55, C:14, answerM:"9" },
+        { e:3, n:55, C:10, answerM:"10" },
+        { e:3, n:55, C:11, answerM:"11" },
+        { e:3, n:55, C:23, answerM:"12" },
+        { e:3, n:55, C:52, answerM:"13" },
+        { e:3, n:55, C:49, answerM:"14" },
+        { e:3, n:55, C:20, answerM:"15" },
+        { e:3, n:55, C:26, answerM:"16" },
+        { e:3, n:55, C:18, answerM:"17" },
+        { e:3, n:55, C:2, answerM:"18" },
+        { e:3, n:55, C:39, answerM:"19" },
+        { e:3, n:55, C:25, answerM:"20" },
+      ],
+      // ===== Level 3 =====
+      [
+        { e:3, n:77, C:1, answerM:"1" },
+        { e:3, n:77, C:8, answerM:"2" },
+        { e:3, n:77, C:27, answerM:"3" },
+        { e:3, n:77, C:64, answerM:"4" },
+        { e:3, n:77, C:48, answerM:"5" },
+        { e:3, n:77, C:62, answerM:"6" },
+        { e:3, n:77, C:35, answerM:"7" },
+        { e:3, n:77, C:50, answerM:"8" },
+        { e:3, n:77, C:36, answerM:"9" },
+        { e:3, n:77, C:76, answerM:"10" },
+        { e:3, n:77, C:22, answerM:"11" },
+        { e:3, n:77, C:34, answerM:"12" },
+        { e:3, n:77, C:41, answerM:"13" },
+        { e:3, n:77, C:49, answerM:"14" },
+        { e:3, n:77, C:64, answerM:"15" },
+        { e:3, n:77, C:71, answerM:"16" },
+        { e:3, n:77, C:69, answerM:"17" },
+        { e:3, n:77, C:34, answerM:"18" },
+        { e:3, n:77, C:71, answerM:"19" },
+        { e:3, n:77, C:6, answerM:"20" },
+      ],
+      // ===== Level 4 =====
+      [
+        { e:5, n:91, C:1, answerM:"1" },
+        { e:5, n:91, C:32, answerM:"2" },
+        { e:5, n:91, C:61, answerM:"3" },
+        { e:5, n:91, C:23, answerM:"4" },
+        { e:5, n:91, C:31, answerM:"5" },
+        { e:5, n:91, C:41, answerM:"6" },
+        { e:5, n:91, C:63, answerM:"7" },
+        { e:5, n:91, C:8, answerM:"8" },
+        { e:5, n:91, C:81, answerM:"9" },
+        { e:5, n:91, C:82, answerM:"10" },
+        { e:5, n:91, C:72, answerM:"11" },
+        { e:5, n:91, C:38, answerM:"12" },
+        { e:5, n:91, C:39, answerM:"13" },
+        { e:5, n:91, C:14, answerM:"14" },
+        { e:5, n:91, C:78, answerM:"15" },
+        { e:5, n:91, C:27, answerM:"16" },
+        { e:5, n:91, C:68, answerM:"17" },
+        { e:5, n:91, C:57, answerM:"18" },
+        { e:5, n:91, C:45, answerM:"19" },
+        { e:5, n:91, C:20, answerM:"20" },
+      ],
+      // ===== Level 5 (финал алдындағы) =====
+      [
+        { e:7, n:143, C:1, answerM:"1" },
+        { e:7, n:143, C:128, answerM:"2" },
+        { e:7, n:143, C:42, answerM:"3" },
+        { e:7, n:143, C:82, answerM:"4" },
+        { e:7, n:143, C:47, answerM:"5" },
+        { e:7, n:143, C:85, answerM:"6" },
+        { e:7, n:143, C:6, answerM:"7" },
+        { e:7, n:143, C:57, answerM:"8" },
+        { e:7, n:143, C:48, answerM:"9" },
+        { e:7, n:143, C:10, answerM:"10" },
+        { e:7, n:143, C:132, answerM:"11" },
+        { e:7, n:143, C:12, answerM:"12" },
+        { e:7, n:143, C:117, answerM:"13" },
+        { e:7, n:143, C:40, answerM:"14" },
+        { e:7, n:143, C:141, answerM:"15" },
+        { e:7, n:143, C:3, answerM:"16" },
+        { e:7, n:143, C:30, answerM:"17" },
+        { e:7, n:143, C:109, answerM:"18" },
+        { e:7, n:143, C:46, answerM:"19" },
+        { e:7, n:143, C:136, answerM:"20" },
+      ],
+    ];
+
+    // Әр деңгейге ойын басталғанда таңдалған тапсырмалар осы жерде сақталады ойын басталғанда таңдалған тапсырмалар осы жерде сақталады
+    let LEVELS = [];
+
+    function buildLevelsForRun(){
+      // Әр деңгей пулынан кездейсоқ 1 тапсырма таңдаймыз
+      LEVELS = TASK_POOLS.map((pool, idx) => {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const lvl = idx + 1;
+
+        // Деңгейлік сюжет мәтіні (қазақша/орысша)
+        const story_kk = [
+          `🕵️ ${lvl}-ДЕҢГЕЙ`,
+          "Желіде шифрланған пакет табылды…",
+          "",
+          `Ашық кілт:  e = ${pick.e},  n = ${pick.n}`,
+          `Шифрмәтін: C = ${pick.C}`,
+          "",
+          "Тапсырма: M^e mod n = C болатындай M тап.",
+          "Кеңес: 1..20 аралығында тез тексер (brute-force).",
+          "",
+          "⏳ Саған 60 секунд."
+        ];
+
+        const story_ru = [
+          `🕵️ УРОВЕНЬ ${lvl}`,
+          "В сети найден зашифрованный пакет…",
+          "",
+          `Открытый ключ:  e = ${pick.e},  n = ${pick.n}`,
+          `Шифртекст: C = ${pick.C}`,
+          "",
+          "Задача: Найди M, где M^e mod n = C.",
+          "Подсказка: перебери 1..20 (быстро).",
+          "",
+          "⏳ У тебя 60 секунд."
+        ];
+
+        return {
+          level: lvl,
+          e: pick.e,
+          n: pick.n,
+          C: pick.C,
+          answerM: pick.answerM,
+          story_kk,
+          story_ru,
+          success_kk: (lvl < 5) ? `✅ ${lvl}-деңгей өтті! Келесі деңгей ашылуда…` : "✅ Соңғы деңгей өтті!",
+          success_ru: (lvl < 5) ? `✅ Уровень ${lvl} пройден! Открываю следующий…` : "✅ Последний уровень пройден!",
+        };
+      });
+    }
+
+    // Финал: дұрыс өткен соң көрсетілетін код (жүлде/аудитория/келесі QR\)
+    const FINAL_CODE = "AKTOBE-7"; // осында өзіңнің финал сөзіңді қой
+
+    // =============================
+    // Engine
+    // =============================
+    const el = (id) => document.getElementById(id);
+    const terminal = el("terminal");
+    const hudLevel = el("hudLevel");
+    const hudTry = el("hudTry");
+    const hudTimer = el("hudTimer");
+    const hudStatus = el("hudStatus");
+    const pubE = el("pubE");
+    const pubN = el("pubN");
+    const cipherC = el("cipherC");
+    const answer = el("answer");
+    const toast = el("toast");
+    const hintArea = el("hintArea");
+    const hudTimerPill = el("hudTimerPill");
+
+    let tries = 0;
+    let levelIndex = 0;
+    let t = 60;
+    let timer = null;
+    let hinted = false;
+    let hintUsedGlobal = false; // ✅ Кеңесті бүкіл ойын барысында тек 1 рет қолдану
+    let lang = "kk"; // kk немесе ru
+
+    const I18N = {
+      kk: {
+        title: "RSA Кибер-квест: “Серверге кіру”",
+        subtitle: "QR арқылы кірдің. Бұл жерде ұзақ формула жоқ — кішкентай RSA, жылдам brute-force. Дұрыс жауап берсең, келесі деңгей ашылады.",
+        lblLevel: "Деңгей",
+        lblTry: "Әрекет",
+        lblTimer: "Уақыт",
+        lblStatus: "Күйі",
+        pub: "Ашық кілт",
+        cipher: "Шифрмәтін",
+        placeholder: "M енгіз (мысалы: 2)",
+        btnCheck: "Тексеру",
+        btnHint: "Кеңес",
+        btnReset: "Қайта бастау",
+        tip: "Tip: Жауапты енгізіп Enter бассаң да болады.",
+        cfg: "Сен баптайсың: кілттер/жауап/финал код — скрипттің үстінде.",
+        toastStart: "Ойын басталды. Уақыт кетіп жатыр 😈",
+        toastCorrect: "✅ Дұрыс! Құлып ашылды 🔓",
+        toastWrong: "❌ Қате. 1..20 аралығында тексеріп көр.",
+        toastHint: "💡 Кеңес шықты!",
+        toastHintOnce: "Кеңес бұрын берілді 😄",
+        toastTime: "⛔ Уақыт бітті. Қайта бастау бас та қайтадан көр!",
+        toastTimerStop: "⏳ Таймер тоқтап тұр. Қайта бастау бас!",
+        statusLocked: "ҚҰЛЫПТАУЛЫ",
+        statusUnlocked: "АШЫҚ",
+        hintBase: "Кеңес: <code>M^e mod n</code> мәні <code>C</code>-ға тең болатын <code>M</code>-ді 1..20 аралығында байқап көр.",
+        finalTitle: "✅ ҚОЛ ЖЕТКІЗІЛДІ",
+        finalSubtitle: "Сервер сәтті ашылды!",
+        finalCode: "🎉 ФИНАЛ КОД:",
+        finalDone: "🏁 Дайын! Финал кодты алдың."
+      },
+      ru: {
+        title: "RSA Кибер-квест: “Доступ к серверу”",
+        subtitle: "Ты попал по QR. Здесь без длинных формул — маленький RSA и быстрый перебор. Верный ответ открывает следующий уровень.",
+        lblLevel: "Уровень",
+        lblTry: "Попытки",
+        lblTimer: "Время",
+        lblStatus: "Статус",
+        pub: "Открытый ключ",
+        cipher: "Шифртекст",
+        placeholder: "Введи M (например: 2)",
+        btnCheck: "Проверить",
+        btnHint: "Подсказка",
+        btnReset: "Заново",
+        tip: "Tip: Можно нажать Enter после ввода.",
+        cfg: "Ты настраиваешь: ключи/ответ/финальный код — вверху скрипта.",
+        toastStart: "Игра началась. Время идет 😈",
+        toastCorrect: "✅ Верно! Замок открыт 🔓",
+        toastWrong: "❌ Неверно. Проверь M в диапазоне 1..20.",
+        toastHint: "💡 Подсказка показана!",
+        toastHintOnce: "Подсказка уже была 😄",
+        toastTime: "⛔ Время вышло. Нажми Заново и попробуй снова!",
+        toastTimerStop: "⏳ Таймер остановлен. Нажми Заново!",
+        statusLocked: "ЗАКРЫТО",
+        statusUnlocked: "ОТКРЫТО",
+        hintBase: "Подсказка: <code>M^e mod n</code> должно дать <code>C</code>. Перебери <code>M</code> от 1 до 20.",
+        finalTitle: "✅ ДОСТУП ПОЛУЧЕН",
+        finalSubtitle: "Сервер успешно открыт!",
+        finalCode: "🎉 ФИНАЛЬНЫЙ КОД:",
+        finalDone: "🏁 Готово! Ты получил финальный код."
+      }
+    };
+
+    function typeLines(lines, speed=14){
+      terminal.textContent = "";
+      let i = 0;
+      const text = lines.join("\n");
+      const interval = setInterval(() => {
+        terminal.textContent = text.slice(0, i++);
+        terminal.scrollTop = terminal.scrollHeight;
+        if(i > text.length) clearInterval(interval);
+      }, speed);
+    }
+
+    function setToast(msg, kind=""){
+      toast.className = "toast" + (kind ? " " + kind : "");
+      toast.textContent = msg;
+    }
+
+    function startTimer(){
+      stopTimer();
+      t = 60;
+      hudTimer.textContent = t;
+      hudTimerPill.className = "pill";
+      timer = setInterval(() => {
+        t--;
+        hudTimer.textContent = t;
+        if(t <= 15) hudTimerPill.className = "pill bad";
+        if(t <= 0){
+          stopTimer();
+          setToast(I18N[lang].toastTime, "bad");
+          shakeCard();
+        }
+      }, 1000);
+    }
+
+    function stopTimer(){
+      if(timer) clearInterval(timer);
+      timer = null;
+    }
+
+    function shakeCard(){
+      const card = document.querySelector(".card");
+      card.classList.remove("shake");
+      void card.offsetWidth;
+      card.classList.add("shake");
+    }
+
+    function applyLanguage(){
+      const T = I18N[lang];
+      el("title").textContent = T.title;
+      el("subtitle").textContent = T.subtitle;
+      el("lblLevel").textContent = T.lblLevel;
+      el("lblTry").textContent = T.lblTry;
+      el("lblTimer").textContent = T.lblTimer;
+      el("lblStatus").textContent = T.lblStatus;
+      el("lblPub").textContent = T.pub;
+      el("lblCipher").textContent = T.cipher;
+      answer.placeholder = T.placeholder;
+      el("btnCheck").textContent = T.btnCheck;
+      el("btnHint").textContent = T.btnHint;
+      el("btnReset").textContent = T.btnReset;
+      el("footerTip").innerHTML = T.tip.replace("Enter", '<span class="kbd">Enter</span>');
+      el("footerCfg").textContent = T.cfg;
+
+      hudStatus.textContent = T.statusLocked;
+      hintArea.innerHTML = T.hintBase;
+      setToast(T.toastStart);
+
+      // refresh story text for current level
+      const L = LEVELS[levelIndex];
+      const story = lang === "kk" ? L.story_kk : L.story_ru;
+      typeLines(story, 10);
+
+      // toggle buttons
+      el("btnKk").classList.toggle("active", lang === "kk");
+      el("btnRu").classList.toggle("active", lang === "ru");
+    }
+
+    function loadLevel(idx){
+      levelIndex = idx;
+      tries = 0;
+      hinted = false;
+      hudTry.textContent = tries;
+
+      const L = LEVELS[levelIndex];
+      hudLevel.textContent = L.level;
+      pubE.textContent = "e=" + L.e;
+      pubN.textContent = "n=" + L.n;
+      cipherC.textContent = L.C;
+
+      hudStatus.textContent = I18N[lang].statusLocked;
+      hintArea.innerHTML = I18N[lang].hintBase;
+      setToast(I18N[lang].toastStart);
+
+      const story = lang === "kk" ? L.story_kk : L.story_ru;
+      typeLines(story, 10);
+      answer.value = "";
+      answer.focus();
+      startTimer();
+    }
+
+    function success(){
+      stopTimer();
+      const L = LEVELS[levelIndex];
+      const msg = lang === "kk" ? L.success_kk : L.success_ru;
+      setToast(msg, "good");
+      hudStatus.textContent = I18N[lang].statusUnlocked;
+
+      if(levelIndex < LEVELS.length - 1){
+        setTimeout(() => loadLevel(levelIndex + 1), 950);
+      } else {
+        setTimeout(() => showFinal(), 900);
+      }
+    }
+
+    function showFinal(){
+      const T = I18N[lang];
+      const lines = [
+        T.finalTitle,
+        T.finalSubtitle,
+        "",
+        T.finalCode,
+        `>>> ${FINAL_CODE} <<<`,
+        "",
+        lang === "kk"
+          ? "Идея: осы кодты ұйымдастырушыға айт — жүлде/келесі QR."
+          : "Идея: скажи этот код организатору — приз/следующий QR."
+      ];
+      typeLines(lines, 10);
+      setToast(T.finalDone, "good");
+      hudTimerPill.className = "pill good";
+      hudTimer.textContent = "OK";
+    }
+
+    function modPow(base, exp, mod){
+      let res = 1;
+      let b = base % mod;
+      let e = exp;
+      while(e > 0){
+        if(e & 1) res = (res * b) % mod;
+        b = (b * b) % mod;
+        e >>= 1;
+      }
+      return res;
+    }
+
+    function checkAnswer(){
+      if(!timer){
+        setToast(I18N[lang].toastTimerStop, "bad");
+        return;
+      }
+      const L = LEVELS[levelIndex];
+      const val = (answer.value || "").trim();
+
+      tries++;
+      hudTry.textContent = tries;
+
+      if(val === L.answerM){
+        setToast(I18N[lang].toastCorrect, "good");
+        success();
+      } else {
+        setToast(I18N[lang].toastWrong, "bad");
+        shakeCard();
+      }
+    }
+
+    function showHint(){
+      const L = LEVELS[levelIndex];
+
+      // ✅ Кеңесті бүкіл ойын барысында тек 1 рет қолдануға болады
+      if(hintUsedGlobal){
+        setToast(I18N[lang].toastHintOnce);
+        return;
+      }
+
+      // (қосымша) бір деңгей ішінде де спам болмасын
+      if(hinted){
+        setToast(I18N[lang].toastHintOnce);
+        return;
+      }
+
+      hintUsedGlobal = true;
+      hinted = true;
+
+      const candidates = [];
+      for(let m=1; m<=12; m++){
+        const c = modPow(m, L.e, L.n);
+        if(c === L.C) candidates.push(m);
+      }
+
+      const extra = candidates.length
+        ? (lang === "kk" ? `Мүмкін жауап: <b>${candidates.join(", ")}</b> (тексеріп көр).` : `Возможный ответ: <b>${candidates.join(", ")}</b> (проверь).`)
+        : (lang === "kk" ? "Кубтарды тексер: 1³, 2³, 3³… mod n." : "Проверь кубы: 1³, 2³, 3³… mod n.");
+
+      hintArea.innerHTML = I18N[lang].hintBase + "<br><span style=\"color:rgba(255,255,255,.78)\">" + extra + "</span>";
+      setToast(I18N[lang].toastHint);
+    }
+
+    // Events
+    el("btnCheck").addEventListener("click", checkAnswer);
+    el("btnHint").addEventListener("click", showHint);
+    el("btnReset").addEventListener("click", () => { hintUsedGlobal = false; buildLevelsForRun(); loadLevel(0); });
+    answer.addEventListener("keydown", (e) => { if(e.key === "Enter") checkAnswer(); });
+
+    el("btnKk").addEventListener("click", () => { lang = "kk"; applyLanguage(); });
+    el("btnRu").addEventListener("click", () => { lang = "ru"; applyLanguage(); });
+
+    // Start
+    buildLevelsForRun();
+    loadLevel(0);
+  </script>
+</body>
+</html>
